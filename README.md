@@ -6,7 +6,7 @@ A source-led digital exhibition tracing how maps became instruments of memory,
 navigation, administration, analysis, and computation.
 
 [![Live Site](https://img.shields.io/badge/Live_Site-Explore_the_Archive-5BD6E6?style=for-the-badge&labelColor=07131C)](https://chrislyonsky.github.io/cartographic-archive-/)
-[![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Published-222222?style=for-the-badge&logo be=github&logoColor=white)](https://chrislyonsky.github.io/cartographic-archive-/)
+![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Published-222222?style=for-the-badge&logo be=github&logoColor=white)](https://chrislyonsky.github.io/cartographic-archive-/)
 ![Vite](https://img.shields.io/badge/Vite-8.0.13-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![React](https://img.shields.io/badge/React-19.2.6-61DAFB?style=for-the-badge&logo=react&logoColor=07131C)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.2.1-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
