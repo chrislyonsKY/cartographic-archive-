@@ -5,9 +5,12 @@
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 
-const HERO_MAP = "/maps/blaeu-1649.webp";
-const MERCATOR_MAP = "/maps/mercator-1569.webp";
-const BLUE_MARBLE = "/maps/blue-marble-2002.webp";
+const assetBasePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const mapAsset = (file: string) => `${assetBasePath}/maps/${file}`;
+
+const HERO_MAP = mapAsset("blaeu-1649.webp");
+const MERCATOR_MAP = mapAsset("mercator-1569.webp");
+const BLUE_MARBLE = mapAsset("blue-marble-2002.webp");
 
 type Exhibit = {
   id: string;
@@ -52,7 +55,7 @@ const chapters: Chapter[] = [
         title: "Land measured between hills",
         date: "c. 2500 BCE",
         maker: "Unknown Sumerian surveyor; diagram by Carlo Denis",
-        image: "/maps/ga-sur.webp",
+        image: mapAsset("ga-sur.webp"),
         alt: "Published explanatory drawing of the ancient Ga-Sur clay tablet map",
         summary:
           "A published drawing of the Ga-Sur tablet shows a river valley, hills, and measured land. South is placed at the top rather than following a modern north-up convention.",
@@ -68,7 +71,7 @@ const chapters: Chapter[] = [
         title: "The world pressed into clay",
         date: "c. 700–500 BCE",
         maker: "Unknown Babylonian scribe",
-        image: "/maps/babylonian-world-map.webp",
+        image: mapAsset("babylonian-world-map.webp"),
         alt: "The Babylonian Map of the World clay tablet, inscribed in cuneiform",
         summary:
           "Babylon sits near the center of a circular world ringed by a ‘bitter river.’ Places known through trade and empire share the tablet with regions imagined beyond the horizon.",
@@ -86,7 +89,7 @@ const chapters: Chapter[] = [
         title: "An empire stretched into roads",
         date: "Roman original; medieval copy",
         maker: "Unknown; facsimile published 1887–88",
-        image: "/maps/peutinger-table.webp",
+        image: mapAsset("peutinger-table.webp"),
         alt: "Long horizontal Tabula Peutingeriana road map of the Roman world",
         summary:
           "The Tabula Peutingeriana compresses the Roman road system into an elongated strip. Distance and connection matter more than familiar geographic shape.",
@@ -114,7 +117,7 @@ const chapters: Chapter[] = [
         title: "A world assembled from reports",
         date: "1154; 1929 reconstruction",
         maker: "Muhammad al-Idrisi; Konrad Miller",
-        image: "/maps/tabula-rogeriana.webp",
+        image: mapAsset("tabula-rogeriana.webp"),
         alt: "Al-Idrisi's Tabula Rogeriana world map with Arabic place names",
         summary:
           "Commissioned in Sicily, al-Idrisi’s geography joined Arabic scholarship, classical sources, travelers’ reports, and direct inquiry. South appears at the top of the original orientation.",
@@ -130,7 +133,7 @@ const chapters: Chapter[] = [
         title: "The inhabited world in gold and ink",
         date: "c. 1450; 1806 copy",
         maker: "Fra Mauro",
-        image: "/maps/fra-mauro.webp",
+        image: mapAsset("fra-mauro.webp"),
         alt: "Circular Fra Mauro world map densely filled with labels and illustrations",
         summary:
           "Fra Mauro’s south-up world map surrounds coastlines and cities with thousands of notes gathered from classical sources and contemporary travel accounts.",
@@ -158,7 +161,7 @@ const chapters: Chapter[] = [
         title: "A new name enters the world",
         date: "1507",
         maker: "Martin Waldseemüller",
-        image: "/maps/waldseemuller.webp",
+        image: mapAsset("waldseemuller.webp"),
         alt: "Waldseemüller's twelve-sheet 1507 world map",
         summary:
           "The monumental Universalis Cosmographia labeled the southern portion of the newly charted western landmass ‘America.’ Only one copy is known to survive.",
@@ -222,7 +225,7 @@ const chapters: Chapter[] = [
         title: "Plotting an epidemic",
         date: "1854",
         maker: "John Snow",
-        image: "/maps/snow-cholera.webp",
+        image: mapAsset("snow-cholera.webp"),
         alt: "John Snow's map of cholera deaths around the Broad Street pump in London",
         summary:
           "Snow marked cholera deaths as short bars along Soho streets and compared their concentration with public water pumps during the 1854 outbreak.",
@@ -238,7 +241,7 @@ const chapters: Chapter[] = [
         title: "Six variables in one devastating line",
         date: "1869",
         maker: "Charles Joseph Minard",
-        image: "/maps/minard-1869.webp",
+        image: mapAsset("minard-1869.webp"),
         alt: "Charles Minard's flow map of Napoleon's 1812 Russian campaign",
         summary:
           "Minard combined direction, position, army size, distance, temperature, and time in a single graphic account of Napoleon’s Russian campaign.",
@@ -254,7 +257,7 @@ const chapters: Chapter[] = [
         title: "Contour lines standardize the land",
         date: "1899; reprinted 1906",
         maker: "U.S. Geological Survey",
-        image: "/maps/helena-1899.webp",
+        image: mapAsset("helena-1899.webp"),
         alt: "U.S. Geological Survey topographic map of Helena, Montana, published in 1899",
         summary:
           "This USGS edition records Helena’s streets, rail lines, drainage, and relief through a standardized topographic sheet and contour vocabulary.",
@@ -284,7 +287,7 @@ const chapters: Chapter[] = [
         title: "Earth becomes a stream of pixels",
         date: "25 July 1972",
         maker: "NASA / U.S. Geological Survey",
-        image: "/maps/landsat-dallas-1972.webp",
+        image: mapAsset("landsat-dallas-1972.webp"),
         alt: "False-color first-light Landsat 1 image over Dallas–Fort Worth",
         summary:
           "The first image in the Landsat archive recorded Dallas–Fort Worth at 60 meters per pixel. Vegetation appears red; urban and rocky surfaces appear gray or white.",

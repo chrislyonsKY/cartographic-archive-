@@ -5,6 +5,7 @@
 An immersive, source-backed history of mapmaking—from early clay tablets to modern GIS.
 
 [![Live Site](https://img.shields.io/badge/Live_Site-Explore_the_Archive-5BD6E6?style=for-the-badge&labelColor=07131C)](https://cartographic-archive.kygeodude.chatgpt.site)
+[![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Published-222222?style=for-the-badge&logo=github&logoColor=white)](https://chrislyonsky.github.io/cartographic-archive-/)
 ![Vite](https://img.shields.io/badge/Vite-8.0.13-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![React](https://img.shields.io/badge/React-19.2.6-61DAFB?style=for-the-badge&logo=react&logoColor=07131C)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.2.1-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
@@ -71,6 +72,19 @@ Run the full build and asset test suite:
 ```bash
 npm test
 ```
+
+Create the repository-path-aware static export used by GitHub Pages:
+
+```bash
+npm run build:pages
+```
+
+## GitHub Pages
+
+The workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml)
+builds and deploys the static site whenever `main` changes. Before the first
+deployment, open the repository's **Settings → Pages** screen and choose
+**GitHub Actions** as the publishing source.
 
 ## Map imagery and attribution
 
