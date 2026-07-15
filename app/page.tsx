@@ -2,8 +2,8 @@
 
 /* eslint-disable @next/next/no-img-element -- Map scans are pre-optimized local WebP assets served directly by Vite. */
 
-import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const assetBasePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const mapAsset = (file: string) => `${assetBasePath}/maps/${file}`;
@@ -320,8 +320,16 @@ const chapters: Chapter[] = [
   },
 ];
 
-const navItems = chapters.map(({ id, navLabel, number }) => ({ id, label: navLabel, number }));
 const allExhibits = chapters.flatMap((chapter) => chapter.exhibits);
+const archiveEntries = chapters.flatMap((chapter) =>
+  chapter.exhibits.map((exhibit) => ({
+    ...exhibit,
+    eraId: chapter.id,
+    eraLabel: chapter.navLabel,
+    eraNumber: chapter.number,
+    period: chapter.period,
+  })),
+);
 const chapterStartIndexes = chapters.map((_, index) =>
   chapters.slice(0, index).reduce((total, chapter) => total + chapter.exhibits.length, 0),
 );
@@ -335,8 +343,180 @@ const gisMilestones = [
   { year: "Today", title: "A living spatial model", body: "Cloud platforms, sensors, drones, and real-time feeds let maps respond as conditions change." },
 ];
 
+const laboratoryMilestones = [
+  { id: "ga-sur", year: "2500 BCE" },
+  { id: "imago-mundi", year: "600 BCE" },
+  { id: "waldseemuller", year: "1507" },
+  { id: "mercator", year: "1569" },
+  { id: "blaeu", year: "1649" },
+  { id: "landsat", year: "1972" },
+  { id: "blue-marble", year: "Today" },
+].map((milestone) => ({
+  ...milestone,
+  exhibit: allExhibits.find((exhibit) => exhibit.id === milestone.id)!,
+}));
+
+type LaboratoryLayer = "coastlines" | "projection" | "tradeRoutes" | "relief";
+type LaboratoryLayers = Record<LaboratoryLayer, boolean>;
+
 function Arrow({ down = false }: { down?: boolean }) {
   return <span aria-hidden="true" className={down ? "arrow arrow--down" : "arrow"}>{down ? "↓" : "↗"}</span>;
+}
+
+function GeospatialLaboratory({
+  comparison,
+  onComparisonChange,
+  onOpen,
+}: {
+  comparison: number;
+  onComparisonChange: (value: number) => void;
+  onOpen: (exhibit: Exhibit) => void;
+}) {
+  const [timelineIndex, setTimelineIndex] = useState(4);
+  const [projection, setProjection] = useState<"mercator" | "equal-earth">("mercator");
+  const [layers, setLayers] = useState<LaboratoryLayers>({
+    coastlines: true,
+    projection: true,
+    tradeRoutes: true,
+    relief: false,
+  });
+  const active = laboratoryMilestones[timelineIndex];
+
+  const toggleLayer = (layer: LaboratoryLayer) => {
+    setLayers((current) => ({ ...current, [layer]: !current[layer] }));
+  };
+
+  return (
+    <section className="laboratory" id="laboratory" aria-labelledby="laboratory-title">
+      <div className="laboratory__intro">
+        <p className="laboratory__kicker">Geospatial laboratory / 01</p>
+        <h1 id="laboratory-title">Nearly five millennia of mapmaking</h1>
+        <p className="laboratory__lede">
+          From clay tablets to live spatial data, trace how humanity learned to
+          picture, measure, and model the world.
+        </p>
+        <div className="laboratory__actions">
+          <a className="laboratory__primary-action" href="#journey">
+            Explore the timeline <span aria-hidden="true">→</span>
+          </a>
+          <button type="button" onClick={() => onOpen(active.exhibit)}>
+            Open map viewer <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+        <div className="laboratory__count" aria-label="13 maps in the collection">
+          <span>Collection</span><strong>13</strong><em>Maps</em>
+        </div>
+      </div>
+
+      <div className={`laboratory__map-shell laboratory__map-shell--${projection}`}>
+        <div
+          className={`laboratory__map-stage${layers.relief ? " has-relief" : ""}`}
+          style={{ "--compare": `${comparison}%` } as CSSProperties}
+        >
+          <img
+            className="laboratory__historic-map"
+            src={active.exhibit.image}
+            alt={active.exhibit.alt}
+            style={{ objectPosition: active.exhibit.position }}
+            fetchPriority="high"
+          />
+          <div className="laboratory__modern-map" aria-hidden="true">
+            <img src={BLUE_MARBLE} alt="" />
+          </div>
+          <div className="laboratory__map-shade" aria-hidden="true" />
+          {layers.projection ? <div className="laboratory__projection-grid" aria-hidden="true" /> : null}
+          {layers.coastlines ? <div className="laboratory__coastline-glow" aria-hidden="true" /> : null}
+          {layers.tradeRoutes ? (
+            <svg className="laboratory__routes" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M70 430 C230 335 310 360 455 280 S735 150 950 238" />
+              <path d="M115 505 C270 445 360 430 510 458 S780 525 945 390" />
+              <path d="M340 90 C415 180 520 205 610 182 S805 92 930 135" />
+            </svg>
+          ) : null}
+          <span className="laboratory__compare-line" aria-hidden="true"><i>↔</i></span>
+          <span className="laboratory__map-label laboratory__map-label--historic">
+            {active.year} / Archive
+          </span>
+          <span className="laboratory__map-label laboratory__map-label--modern">2002 / Earth data</span>
+          <label className="sr-only" htmlFor="laboratory-comparison">Compare the historical map with modern Earth imagery</label>
+          <input
+            id="laboratory-comparison"
+            className="laboratory__compare-input"
+            type="range"
+            min="8"
+            max="92"
+            value={comparison}
+            onChange={(event) => onComparisonChange(Number(event.target.value))}
+          />
+        </div>
+
+        <aside className="laboratory__layers" aria-label="Map layers">
+          <p>Map layers</p>
+          {(
+            [
+              ["coastlines", "≈", "Coastlines"],
+              ["projection", "◎", "Projection grid"],
+              ["tradeRoutes", "⌁", "Trade routes"],
+              ["relief", "△", "Relief contrast"],
+            ] as const
+          ).map(([key, icon, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="switch"
+              aria-checked={layers[key]}
+              onClick={() => toggleLayer(key)}
+            >
+              <span aria-hidden="true">{icon}</span><b>{label}</b><i className={layers[key] ? "is-on" : ""} />
+            </button>
+          ))}
+          <div className="laboratory__projection-switch" aria-label="Projection framing">
+            <button type="button" className={projection === "mercator" ? "is-active" : ""} onClick={() => setProjection("mercator")}>Mercator</button>
+            <button type="button" className={projection === "equal-earth" ? "is-active" : ""} onClick={() => setProjection("equal-earth")}>Equal Earth</button>
+          </div>
+        </aside>
+
+        <article className="laboratory__spotlight">
+          <div className="laboratory__spotlight-image">
+            <img src={active.exhibit.image} alt="" style={{ objectPosition: active.exhibit.position }} />
+          </div>
+          <div>
+            <p>Selected exhibit / {String(timelineIndex + 1).padStart(2, "0")}</p>
+            <h2>{active.exhibit.title}</h2>
+            <time>{active.exhibit.date}</time>
+            <button type="button" onClick={() => onOpen(active.exhibit)}>View artifact <span aria-hidden="true">→</span></button>
+          </div>
+        </article>
+      </div>
+
+      <div
+        className="laboratory__timeline"
+        style={{ "--timeline-progress": `${(timelineIndex / (laboratoryMilestones.length - 1)) * 100}%` } as CSSProperties}
+      >
+        <div className="laboratory__timeline-heading">
+          <span>Time / 2500 BCE — Today</span><strong>{active.year}</strong>
+        </div>
+        <input
+          aria-label="Choose an era in the mapmaking timeline"
+          type="range"
+          min="0"
+          max={laboratoryMilestones.length - 1}
+          step="1"
+          value={timelineIndex}
+          onChange={(event) => setTimelineIndex(Number(event.target.value))}
+        />
+        <ol>
+          {laboratoryMilestones.map((milestone, index) => (
+            <li key={milestone.id} className={timelineIndex === index ? "is-active" : timelineIndex > index ? "is-past" : ""}>
+              <button type="button" onClick={() => setTimelineIndex(index)} aria-label={`Show ${milestone.exhibit.title}, ${milestone.year}`}>
+                <i /><span>{milestone.year}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
 }
 
 function ExhibitCard({ exhibit, onOpen, index }: { exhibit: Exhibit; onOpen: (exhibit: Exhibit) => void; index: number }) {
@@ -362,6 +542,113 @@ function ExhibitCard({ exhibit, onOpen, index }: { exhibit: Exhibit; onOpen: (ex
         </button>
       </div>
     </article>
+  );
+}
+
+function ArchiveExplorer({ onOpen }: { onOpen: (exhibit: Exhibit) => void }) {
+  const [query, setQuery] = useState("");
+  const [era, setEra] = useState("all");
+  const [layout, setLayout] = useState<"atlas" | "catalog">("atlas");
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredEntries = archiveEntries.filter((entry) => {
+    const matchesEra = era === "all" || entry.eraId === era;
+    const haystack = `${entry.title} ${entry.date} ${entry.maker} ${entry.summary} ${entry.eraLabel}`.toLowerCase();
+    return matchesEra && (!normalizedQuery || haystack.includes(normalizedQuery));
+  });
+
+  return (
+    <section className="archive-lab" id="archive" aria-labelledby="archive-title">
+      <div className="archive-lab__heading">
+        <div>
+          <p className="eyebrow">Collection interface / 13 records</p>
+          <h2 id="archive-title">Interrogate the archive.</h2>
+        </div>
+        <p>
+          Search by maker, date, method, or idea. Each record opens in a high-resolution
+          study view with comparative imagery and complete rights information.
+        </p>
+      </div>
+
+      <div className="archive-lab__controls">
+        <label className="archive-search">
+          <span>Search the collection</span>
+          <span className="archive-search__field">
+            <i aria-hidden="true">⌕</i>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Try “projection” or “NASA”"
+            />
+            {query ? <button type="button" onClick={() => setQuery("")} aria-label="Clear archive search">×</button> : null}
+          </span>
+        </label>
+
+        <div className="archive-era" aria-label="Filter maps by era">
+          <span>Era filter</span>
+          <div>
+            <button type="button" className={era === "all" ? "is-active" : ""} onClick={() => setEra("all")}>All eras</button>
+            {chapters.map((chapter) => (
+              <button
+                key={chapter.id}
+                type="button"
+                className={era === chapter.id ? "is-active" : ""}
+                onClick={() => setEra(chapter.id)}
+              >
+                {chapter.navLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="archive-view" aria-label="Choose archive layout">
+          <span>View</span>
+          <div>
+            <button type="button" className={layout === "atlas" ? "is-active" : ""} aria-pressed={layout === "atlas"} onClick={() => setLayout("atlas")}>▦ Atlas</button>
+            <button type="button" className={layout === "catalog" ? "is-active" : ""} aria-pressed={layout === "catalog"} onClick={() => setLayout("catalog")}>☷ Catalog</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="archive-lab__status" aria-live="polite">
+        <span>{String(filteredEntries.length).padStart(2, "0")} records visible</span>
+        <i />
+        <span>{era === "all" ? "All temporal layers" : chapters.find((chapter) => chapter.id === era)?.period}</span>
+      </div>
+
+      {filteredEntries.length ? (
+        <div className={`archive-results archive-results--${layout}`}>
+          {filteredEntries.map((entry) => {
+            const index = allExhibits.findIndex((exhibit) => exhibit.id === entry.id);
+            return (
+              <article className="archive-record" key={entry.id}>
+                <button type="button" onClick={() => onOpen(entry)} aria-label={`Open ${entry.title} in the archival viewer`}>
+                  <span className="archive-record__image">
+                    <img src={entry.image} alt="" loading="lazy" decoding="async" style={{ objectPosition: entry.position }} />
+                    <i aria-hidden="true">＋</i>
+                    <b>{String(index + 1).padStart(2, "0")}</b>
+                  </span>
+                  <span className="archive-record__copy">
+                    <span className="archive-record__meta"><i>{entry.eraNumber} / {entry.eraLabel}</i><time>{entry.date}</time></span>
+                    <strong>{entry.title}</strong>
+                    <small>{entry.maker}</small>
+                    <em>{entry.summary}</em>
+                    <span className="archive-record__action">Study object <i aria-hidden="true">↗</i></span>
+                  </span>
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="archive-empty">
+          <span aria-hidden="true">⌖</span>
+          <h3>No map occupies those coordinates.</h3>
+          <p>Broaden the search or restore every era.</p>
+          <button type="button" onClick={() => { setQuery(""); setEra("all"); }}>Reset archive</button>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -408,21 +695,287 @@ function GISMilestones() {
   );
 }
 
+const clampZoom = (value: number) => Math.min(4, Math.max(1, value));
+
+function MapLightbox({
+  selectedIndex,
+  onIndexChange,
+  onClose,
+}: {
+  selectedIndex: number;
+  onIndexChange: (index: number) => void;
+  onClose: () => void;
+}) {
+  const exhibit = allExhibits[selectedIndex];
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [compareMode, setCompareMode] = useState(false);
+  const [comparePosition, setComparePosition] = useState(52);
+  const [metadataOpen, setMetadataOpen] = useState(true);
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const dragGesture = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const pinchGesture = useRef<{ distance: number; zoom: number } | null>(null);
+  const comparisonImage = exhibit.id === "blue-marble" ? MERCATOR_MAP : BLUE_MARBLE;
+  const comparisonLabel = exhibit.id === "blue-marble" ? "Mercator / 1569" : "NASA Earth mosaic / 2002";
+
+  const resetView = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
+
+  const adjustZoom = useCallback((delta: number) => {
+    setZoom((current) => {
+      const next = clampZoom(current + delta);
+      if (next === 1) setPan({ x: 0, y: 0 });
+      return next;
+    });
+  }, []);
+
+  const showPrevious = useCallback(() => {
+    resetView();
+    onIndexChange((selectedIndex - 1 + allExhibits.length) % allExhibits.length);
+  }, [onIndexChange, resetView, selectedIndex]);
+  const showNext = useCallback(() => {
+    resetView();
+    onIndexChange((selectedIndex + 1) % allExhibits.length);
+  }, [onIndexChange, resetView, selectedIndex]);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key === "Tab") {
+        const focusable = Array.from(
+          dialogRef.current?.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ) ?? [],
+        );
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+
+      if (event.target instanceof HTMLInputElement) return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        showPrevious();
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        showNext();
+      } else if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        adjustZoom(0.25);
+      } else if (event.key === "-") {
+        event.preventDefault();
+        adjustZoom(-0.25);
+      } else if (event.key === "0") {
+        event.preventDefault();
+        resetView();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    requestAnimationFrame(() => closeButtonRef.current?.focus());
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [adjustZoom, onClose, resetView, showNext, showPrevious]);
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("button, input, a")) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 1) {
+      dragGesture.current = { x: event.clientX, y: event.clientY, panX: pan.x, panY: pan.y };
+    } else if (pointers.current.size === 2) {
+      const [first, second] = Array.from(pointers.current.values());
+      pinchGesture.current = { distance: Math.hypot(second.x - first.x, second.y - first.y), zoom };
+      dragGesture.current = null;
+    }
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.has(event.pointerId)) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 2 && pinchGesture.current) {
+      const [first, second] = Array.from(pointers.current.values());
+      const distance = Math.hypot(second.x - first.x, second.y - first.y);
+      setZoom(clampZoom(pinchGesture.current.zoom * (distance / pinchGesture.current.distance)));
+    } else if (pointers.current.size === 1 && dragGesture.current && zoom > 1) {
+      setPan({
+        x: dragGesture.current.panX + event.clientX - dragGesture.current.x,
+        y: dragGesture.current.panY + event.clientY - dragGesture.current.y,
+      });
+    }
+  };
+
+  const handlePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    pointers.current.delete(event.pointerId);
+    pinchGesture.current = null;
+    const remaining = Array.from(pointers.current.values())[0];
+    dragGesture.current = remaining ? { x: remaining.x, y: remaining.y, panX: pan.x, panY: pan.y } : null;
+  };
+
+  const handleWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    adjustZoom(event.deltaY > 0 ? -0.15 : 0.15);
+  };
+
+  return (
+    <div className="lightbox-backdrop" role="presentation">
+      <section
+        className={`archive-lightbox${metadataOpen ? " has-metadata" : ""}`}
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lightbox-title"
+        aria-describedby="lightbox-instructions"
+      >
+        <header className="lightbox-header">
+          <div className="lightbox-header__identity">
+            <span aria-hidden="true">✣</span>
+            <div><small>Archival study view</small><strong>{String(selectedIndex + 1).padStart(2, "0")} / {allExhibits.length}</strong></div>
+          </div>
+          <div className="lightbox-header__title">
+            <span>{exhibit.date}</span>
+            <h2 id="lightbox-title">{exhibit.title}</h2>
+          </div>
+          <div className="lightbox-header__actions">
+            <button type="button" className={compareMode ? "is-active" : ""} aria-pressed={compareMode} onClick={() => setCompareMode((value) => !value)}>
+              <span aria-hidden="true">◫</span> Compare
+            </button>
+            <button type="button" className={metadataOpen ? "is-active" : ""} aria-expanded={metadataOpen} aria-controls="lightbox-metadata" onClick={() => setMetadataOpen((value) => !value)}>
+              <span aria-hidden="true">ⓘ</span> Record
+            </button>
+            <button ref={closeButtonRef} type="button" className="lightbox-close" onClick={onClose} aria-label="Close archival viewer">
+              Close <span aria-hidden="true">×</span>
+            </button>
+          </div>
+        </header>
+
+        <div className="lightbox-workspace">
+          <div
+            className={`lightbox-canvas${zoom > 1 ? " is-zoomed" : ""}`}
+            role="group"
+            aria-label={`${exhibit.title}. Drag to pan when zoomed; use the mouse wheel or viewer controls to zoom.`}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+            onWheel={handleWheel}
+            onDoubleClick={() => { if (zoom > 1) resetView(); else setZoom(2); }}
+          >
+            <div className="lightbox-canvas__grid" aria-hidden="true" />
+            <div className="lightbox-image-transform" style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})` }}>
+              <img className="lightbox-primary-image" src={exhibit.image} alt={exhibit.alt} draggable="false" style={{ objectPosition: exhibit.position }} />
+              {compareMode ? (
+                <div className="lightbox-compare-image" aria-hidden="true" style={{ clipPath: `inset(0 0 0 ${comparePosition}%)` }}>
+                  <img src={comparisonImage} alt="" draggable="false" />
+                </div>
+              ) : null}
+            </div>
+
+            {compareMode ? (
+              <>
+                <span className="lightbox-compare-line" aria-hidden="true" style={{ left: `${comparePosition}%` }}><i>↔</i></span>
+                <span className="lightbox-compare-label lightbox-compare-label--left">{exhibit.date} / selected</span>
+                <span className="lightbox-compare-label lightbox-compare-label--right">{comparisonLabel}</span>
+                <label className="sr-only" htmlFor="lightbox-comparison">Compare this map with {comparisonLabel}</label>
+                <input
+                  id="lightbox-comparison"
+                  className="lightbox-compare-slider"
+                  type="range"
+                  min="6"
+                  max="94"
+                  value={comparePosition}
+                  onChange={(event) => setComparePosition(Number(event.target.value))}
+                />
+              </>
+            ) : null}
+
+            <button type="button" className="lightbox-nav lightbox-nav--previous" onClick={showPrevious} aria-label={`Previous map: ${allExhibits[(selectedIndex - 1 + allExhibits.length) % allExhibits.length].title}`}>
+              <span aria-hidden="true">←</span><small>Previous</small>
+            </button>
+            <button type="button" className="lightbox-nav lightbox-nav--next" onClick={showNext} aria-label={`Next map: ${allExhibits[(selectedIndex + 1) % allExhibits.length].title}`}>
+              <small>Next</small><span aria-hidden="true">→</span>
+            </button>
+
+            <div className="lightbox-toolbar" aria-label="Image controls">
+              <button type="button" onClick={() => adjustZoom(-0.25)} disabled={zoom <= 1} aria-label="Zoom out">−</button>
+              <output aria-label="Current zoom">{Math.round(zoom * 100)}%</output>
+              <button type="button" onClick={() => adjustZoom(0.25)} disabled={zoom >= 4} aria-label="Zoom in">＋</button>
+              <i />
+              <button type="button" onClick={resetView}><span aria-hidden="true">⊡</span> Fit</button>
+            </div>
+          </div>
+
+          {metadataOpen ? (
+            <aside className="lightbox-metadata" id="lightbox-metadata" aria-label="Map metadata and rights">
+              <div className="lightbox-metadata__index"><span>Object record</span><strong>{String(selectedIndex + 1).padStart(2, "0")}</strong></div>
+              <p className="eyebrow">{chapters.find((chapter) => chapter.exhibits.some((item) => item.id === exhibit.id))?.navLabel} / {exhibit.date}</p>
+              <h3>{exhibit.title}</h3>
+              <p className="lightbox-metadata__maker">{exhibit.maker}</p>
+              <p>{exhibit.summary}</p>
+              <div className="lightbox-metadata__section">
+                <span>Why it matters</span>
+                <p>{exhibit.significance}</p>
+              </div>
+              <dl>
+                <div><dt>Source</dt><dd>{exhibit.sourceLabel}</dd></div>
+                <div><dt>Rights</dt><dd>{exhibit.rights}</dd></div>
+                <div><dt>Asset</dt><dd>Locally optimized WebP</dd></div>
+              </dl>
+              <div className="lightbox-metadata__links">
+                <a href={exhibit.imageRecord} target="_blank" rel="noreferrer">Image record <Arrow /></a>
+                {exhibit.collectionRecord ? <a href={exhibit.collectionRecord} target="_blank" rel="noreferrer">Collection record <Arrow /></a> : null}
+              </div>
+              <div className="lightbox-shortcuts" id="lightbox-instructions">
+                <span>Keyboard</span>
+                <p><kbd>←</kbd><kbd>→</kbd> maps <kbd>+</kbd><kbd>−</kbd> zoom <kbd>0</kbd> fit <kbd>esc</kbd> close</p>
+              </div>
+            </aside>
+          ) : <p className="sr-only" id="lightbox-instructions">Use left and right arrows for maps, plus and minus to zoom, zero to fit, and Escape to close.</p>}
+        </div>
+        <p className="sr-only" aria-live="polite">Showing map {selectedIndex + 1} of {allExhibits.length}: {exhibit.title}, {exhibit.date}.</p>
+      </section>
+    </div>
+  );
+}
+
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const [activeSection, setActiveSection] = useState("origins");
-  const [selected, setSelected] = useState<Exhibit | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [comparison, setComparison] = useState(52);
   const returnFocus = useRef<HTMLElement | null>(null);
 
   const openExhibit = (exhibit: Exhibit) => {
     returnFocus.current = document.activeElement as HTMLElement;
-    setSelected(exhibit);
+    const index = allExhibits.findIndex((item) => item.id === exhibit.id);
+    if (index >= 0) setSelectedIndex(index);
   };
 
   const closeExhibit = () => {
-    setSelected(null);
+    setSelectedIndex(null);
     requestAnimationFrame(() => returnFocus.current?.focus());
   };
 
@@ -455,67 +1008,29 @@ export default function Home() {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!selected) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeExhibit();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    requestAnimationFrame(() => document.getElementById("exhibit-close")?.focus());
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [selected]);
-
   return (
     <main id="top" className="min-h-screen overflow-x-clip bg-ink text-paper font-sans antialiased">
       <a className="skip-link" href="#journey">Skip to the history</a>
 
-      <header className="site-header flex items-center justify-between" aria-label="Primary navigation">
-        <a className="wordmark" href="#top" aria-label="The Cartographic Archive, home">
-          <span className="wordmark__mark" aria-hidden="true">✣</span>
-          The Cartographic Archive
+      <header className="lab-header" aria-label="Primary navigation">
+        <a className="lab-wordmark" href="#top" aria-label="The Cartographic Archive, home">
+          <span className="lab-wordmark__mark" aria-hidden="true">✣</span>
+          <span>The Cartographic Archive</span>
         </a>
         <button className="menu-button" type="button" aria-expanded={menuOpen} aria-controls="primary-menu" onClick={() => setMenuOpen((value) => !value)}>
           <span>{menuOpen ? "Close" : "Index"}</span><span aria-hidden="true">{menuOpen ? "×" : "≡"}</span>
         </button>
-        <nav id="primary-menu" className={menuOpen ? "primary-nav is-open items-stretch" : "primary-nav items-stretch"}>
-          {navItems.map(({ id, label, number }) => (
-            <a key={id} href={`#${id}`} className={activeSection === id ? "is-active" : ""} aria-current={activeSection === id ? "location" : undefined} onClick={() => setMenuOpen(false)}>
-              <span>{number}</span>{label}
-            </a>
-          ))}
+        <nav id="primary-menu" className={menuOpen ? "lab-nav is-open" : "lab-nav"}>
+          <a href="#archive" onClick={() => setMenuOpen(false)}>Archive</a>
+          <a href="#origins" onClick={() => setMenuOpen(false)}>Timeline</a>
+          <a href="#digital" className={activeSection === "digital" ? "is-active" : ""} onClick={() => setMenuOpen(false)}>Methods</a>
+          <a href="#sources" onClick={() => setMenuOpen(false)}>Sources</a>
         </nav>
+        <a className="lab-header__count" href="#archive">13 maps <span aria-hidden="true">⌘</span></a>
+        <span className="lab-header__progress" aria-hidden="true" style={{ width: `${progress}%` }} />
       </header>
 
-      <aside className="scroll-rail" aria-hidden="true"><span>Scroll to explore</span><i><b style={{ height: `${progress}%` }} /></i></aside>
-
-      <section className="hero relative isolate min-h-svh overflow-hidden" aria-labelledby="hero-title">
-        <img className="hero__map" src={HERO_MAP} alt="Detail from Willem Blaeu's richly engraved 1649 world map" fetchPriority="high" />
-        <div className="hero__shade" />
-        <div className="coordinate-grid" aria-hidden="true" />
-        <div className="contours" aria-hidden="true"><span /><span /><span /><span /><span /></div>
-        <div className="map-scale" aria-hidden="true"><span>30°</span><span>20°</span><span>10°</span><span>0°</span><span>10°</span><span>20°</span><span>30°</span></div>
-        <p className="hero__coordinates" aria-hidden="true">41° 54′ N / 12° 29′ E</p>
-
-        <div className="hero__content relative">
-          <p className="eyebrow">An illustrated history of cartography</p>
-          <h1 id="hero-title" aria-label="Nearly five millennia of seeing the world">
-            Nearly five millennia<br aria-hidden="true" />of seeing the world
-          </h1>
-          <p className="hero__lede">From clay tablets to satellite layers, every map reveals how people measured, imagined, and shaped the world.</p>
-          <a className="text-link hero__cta" href="#journey">Begin the journey <Arrow down /></a>
-        </div>
-
-        <a className="hero__chapter" href="#origins">
-          <span className="hero__number">01</span>
-          <span className="hero__chapter-copy"><small>Origins</small><strong>Before the compass</strong><em>c. 2500 BCE — 500 CE</em></span>
-          <Arrow down />
-        </a>
-      </section>
+      <GeospatialLaboratory comparison={comparison} onComparisonChange={setComparison} onOpen={openExhibit} />
 
       <section className="prologue relative" id="journey" aria-labelledby="prologue-title">
         <div className="section-label"><span>Prologue</span><i /><span>What maps remember</span></div>
@@ -532,6 +1047,8 @@ export default function Home() {
           </dl>
         </div>
       </section>
+
+      <ArchiveExplorer onOpen={openExhibit} />
 
       {chapters.map((chapter, index) => (
         <ChapterSection
@@ -584,26 +1101,8 @@ export default function Home() {
         <a href="#top">Return to north <span aria-hidden="true">↑</span></a>
       </footer>
 
-      {selected ? (
-        <div className="modal-backdrop fixed inset-0 z-50 grid place-items-center p-4 sm:p-8" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeExhibit(); }}>
-          <section className="exhibit-modal relative grid max-h-[92vh] w-full max-w-[1180px] overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="exhibit-modal-title">
-            <button id="exhibit-close" className="modal-close" type="button" onClick={closeExhibit} aria-label="Close map detail">Close <span aria-hidden="true">×</span></button>
-            <div className="exhibit-modal__image"><img src={selected.image} alt={selected.alt} style={{ objectPosition: selected.position }} /></div>
-            <div className="exhibit-modal__copy">
-              <p className="eyebrow">Object record / {selected.date}</p>
-              <h2 id="exhibit-modal-title">{selected.title}</h2>
-              <p className="exhibit-modal__maker">{selected.maker}</p>
-              <p>{selected.summary}</p>
-              <h3>Why it matters</h3>
-              <p>{selected.significance}</p>
-              <div className="exhibit-modal__rights"><span>{selected.sourceLabel}</span><span>{selected.rights}</span></div>
-              <div className="exhibit-modal__links">
-                <a href={selected.imageRecord} target="_blank" rel="noreferrer">View image record <Arrow /></a>
-                {selected.collectionRecord ? <a href={selected.collectionRecord} target="_blank" rel="noreferrer">View collection record <Arrow /></a> : null}
-              </div>
-            </div>
-          </section>
-        </div>
+      {selectedIndex !== null ? (
+        <MapLightbox selectedIndex={selectedIndex} onIndexChange={setSelectedIndex} onClose={closeExhibit} />
       ) : null}
     </main>
   );
