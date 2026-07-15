@@ -15,6 +15,10 @@ fi
 
 export GITHUB_PAGES=true
 
+echo "Running source lint and archive validation..."
+"${SITES_PROJECT_ROOT}/node_modules/.bin/eslint" . --ignore-pattern dist --ignore-pattern .next
+node --test "${SITES_PROJECT_ROOT}/tests/archive-data.test.mjs"
+
 echo "Building the static GitHub Pages export..."
 "${vinext}" build
 

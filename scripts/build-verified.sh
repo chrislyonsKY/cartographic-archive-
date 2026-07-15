@@ -13,10 +13,14 @@ command -v timeout >/dev/null || {
 }
 
 vinext="${SITES_PROJECT_ROOT}/node_modules/.bin/vinext"
+eslint="${SITES_PROJECT_ROOT}/node_modules/.bin/eslint"
 if [[ ! -x "${vinext}" ]]; then
   echo "vinext is unavailable. Run npm run install:ci and wait for it to finish before building." >&2
   exit 69
 fi
+
+echo "Running source lint..."
+"${eslint}" . --ignore-pattern dist --ignore-pattern .next
 
 echo "Running bounded vinext build..."
 timeout \
@@ -26,3 +30,6 @@ timeout \
   "${vinext}" build
 
 "${script_dir}/validate-artifact.sh"
+
+echo "Running archive and route tests..."
+node --test "${SITES_PROJECT_ROOT}"/tests/*.test.mjs

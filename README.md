@@ -2,7 +2,8 @@
 
 # The Cartographic Archive
 
-An immersive, source-backed history of mapmaking—from early clay tablets to modern GIS.
+A source-led digital exhibition tracing how maps became instruments of memory,
+navigation, administration, analysis, and computation.
 
 [![Live Site](https://img.shields.io/badge/Live_Site-Explore_the_Archive-5BD6E6?style=for-the-badge&labelColor=07131C)](https://cartographic-archive.kygeodude.chatgpt.site)
 [![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Published-222222?style=for-the-badge&logo=github&logoColor=white)](https://chrislyonsky.github.io/cartographic-archive-/)
@@ -18,10 +19,14 @@ An immersive, source-backed history of mapmaking—from early clay tablets to mo
 
 ## About
 
-The Cartographic Archive is a single-page visual exhibition tracing nearly five
-millennia of cartographic history. It presents maps as technologies of memory,
-measurement, navigation, argument, and analysis—not merely as geographic
-illustrations.
+The Cartographic Archive is a multi-route editorial application covering nearly
+five millennia of cartographic practice. Its public collection contains 13
+historical objects, a searchable archive, permanent record pages, an honest
+side-by-side comparison desk, and a documented source register.
+
+The project deliberately avoids presenting decorative overlays as real GIS.
+When objects are compared, the interface states that they are not georeferenced
+or normalized to a common scale.
 
 The experience moves through five chapters:
 
@@ -31,16 +36,46 @@ The experience moves through five chapters:
 4. **Survey** — triangulation, contour mapping, and thematic cartography
 5. **Digital** — remote sensing, spatial databases, and modern GIS
 
-## Highlights
+## Product features
 
-- 13 real historical and modern map images from publicly accessible collections
-- Public-domain and open-license source records for every exhibit
-- Locally bundled, optimized WebP assets with no fragile runtime image hotlinks
-- Interactive object-story dialogs with keyboard support
-- Mercator-to-Blue-Marble comparison control
-- Modern GIS milestone timeline
-- Responsive museum-style presentation with reduced-motion support
-- Automated build test that fails if any exhibit image is missing
+- 13 real maps and satellite images from publicly accessible collections
+- 13 permanent object routes with catalogue metadata and suggested citations
+- Search, era and method filters, chronological/title sorting, and grid/index views
+- Native full-screen image dialog with zoom, pan, previous/next navigation, and focus return
+- Side-by-side comparison desk with explicit interpretive limits
+- Methodology page with the complete source and rights register
+- Locally bundled, dimensioned WebP assets with no fragile image hotlinks
+- Responsive, keyboard-accessible presentation with reduced-motion support
+- Sitemap, robots metadata, canonical URLs, and GitHub Pages static export
+
+## Architecture
+
+The codebase separates editorial content, application logic, interactive
+features, and routes:
+
+```text
+app/
+  archive/[slug]/page.tsx   Permanent object records
+  methodology/page.tsx     Scope, editorial method, and source register
+  page.tsx                 Exhibition index
+components/
+  archive-explorer.tsx     Search, filters, sorting, and layouts
+  compare-workbench.tsx    Side-by-side object comparison
+  map-viewer.tsx           Accessible image dialog
+content/
+  archive.json             Typed collection data and provenance
+lib/
+  archive.ts               Record types and query helpers
+  paths.ts                 Host/base-path-safe URLs
+tests/
+  archive-data.test.mjs    Content integrity and local asset checks
+  rendered-html.test.mjs   Built route and metadata checks
+```
+
+Adding an object is primarily a content operation: add one validated record to
+[`content/archive.json`](content/archive.json) and its optimized image to
+[`public/maps`](public/maps). The archive, chronology, record route, comparison
+desk, sitemap, and source register all derive from that one record.
 
 ## Technology
 
@@ -67,7 +102,8 @@ Create and validate a production build:
 npm run build
 ```
 
-Run the full build and asset test suite:
+Run the production gate (lint, build, artifact validation, content tests, and
+route tests):
 
 ```bash
 npm test
@@ -90,9 +126,10 @@ deployment, open the repository's **Settings → Pages** screen and choose
 
 The optimized map files in [`public/maps`](public/maps) are local derivatives
 of publicly accessible scans from Wikimedia Commons, the British Museum, the
-Library of Congress, the U.S. Geological Survey, and NASA. Each exhibit links
-to its canonical image or collection record and displays its applicable rights
-statement.
+Library of Congress, the U.S. Geological Survey, and NASA. Canonical image and
+collection links, source labels, rights statements, dimensions, and citations
+are maintained in [`content/archive.json`](content/archive.json) and displayed
+on every relevant route.
 
 See [`public/maps/README.md`](public/maps/README.md) for the asset manifest.
 The repository's MIT license covers the original site software and

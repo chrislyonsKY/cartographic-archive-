@@ -21,32 +21,63 @@ const mapAssets = [
 const developmentPreviewMeta =
   /<meta(?=[^>]*\bname=["']codex-preview["'])(?=[^>]*\bcontent=["']development["'])[^>]*>/i;
 
-test("renders development preview metadata", async () => {
+async function loadWorker() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
 
-  const response = await worker.fetch(
-    new Request("http://localhost/", {
-      headers: { accept: "text/html" },
-    }),
-    {
-      ASSETS: {
-        fetch: async () => new Response("Not found", { status: 404 }),
-      },
-    },
-    {
-      waitUntil() {},
-      passThroughOnException() {},
-    },
-  );
+  return worker;
+}
 
+async function renderPath(pathname) {
+  const worker = await loadWorker();
+  const request = (path) =>
+    new Request(`http://localhost${path}`, {
+      headers: { accept: "text/html" },
+    });
+  const env = {
+    ASSETS: {
+      fetch: async () => new Response("Not found", { status: 404 }),
+    },
+  };
+  const ctx = {
+    waitUntil() {},
+    passThroughOnException() {},
+  };
+  const response = await worker.fetch(request(pathname), env, ctx);
+
+  if (response.status >= 300 && response.status < 400) {
+    const location = response.headers.get("location");
+    assert.ok(location, `${pathname} redirect must include a location`);
+    const redirectedPath = new URL(location, "http://localhost").pathname;
+    return worker.fetch(request(redirectedPath), env, ctx);
+  }
+
+  return response;
+}
+
+test("renders development preview metadata", async () => {
+  const response = await renderPath("/");
   assert.equal(response.status, 200);
   assert.match(
     response.headers.get("content-type") ?? "",
     /^text\/html\b/i,
   );
   assert.match(await response.text(), developmentPreviewMeta);
+});
+
+test("renders permanent record and methodology routes", async () => {
+  const recordResponse = await renderPath("/archive/waldseemuller-1507/");
+  assert.equal(recordResponse.status, 200);
+  const recordHtml = await recordResponse.text();
+  assert.match(recordHtml, /A new name enters the world/);
+  assert.match(recordHtml, /Library of Congress/);
+
+  const methodologyResponse = await renderPath("/methodology/");
+  assert.equal(methodologyResponse.status, 200);
+  const methodologyHtml = await methodologyResponse.text();
+  assert.match(methodologyHtml, /A transparent exhibition record/);
+  assert.match(methodologyHtml, /Objects and image records/);
 });
 
 test("bundles every map exhibit as a non-empty local asset", async () => {

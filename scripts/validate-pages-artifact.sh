@@ -40,8 +40,20 @@ for (const attribute of html.matchAll(/(?:src|href)=["'](\/[^"'#?]+)["']/g)) {
   }
 }
 
-if (!html.includes(`${basePath}maps/blaeu-1649.webp`)) {
-  throw new Error("hero map does not use the GitHub Pages base path");
+if (!html.includes(`${basePath}maps/waldseemuller.webp`)) {
+  throw new Error("featured map does not use the GitHub Pages base path");
+}
+
+const requiredRoutes = [
+  "methodology/index.html",
+  "archive/ga-sur-tablet/index.html",
+  "archive/waldseemuller-1507/index.html",
+  "archive/nasa-blue-marble-2002/index.html",
+];
+
+const { stat } = await import("node:fs/promises");
+for (const route of requiredRoutes) {
+  await stat(new URL(route, new URL(`file://${indexPath.replace(/index\\.html$/, "")}`)));
 }
 NODE
 
