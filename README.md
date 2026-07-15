@@ -13,9 +13,14 @@ navigation, administration, analysis, and computation.
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-D8C9A6?style=for-the-badge&labelColor=07131C)](LICENSE)
 
-[Explore the live archive](https://cartographic-archive.kygeodude.chatgpt.site)
+[Explore the public archive on GitHub Pages](https://chrislyonsky.github.io/cartographic-archive-/)
 
 </div>
+
+## Live deployments
+
+- **Public GitHub Pages site:** [chrislyonsky.github.io/cartographic-archive-](https://chrislyonsky.github.io/cartographic-archive-/)
+- **Sites deployment:** [cartographic-archive.kygeodude.chatgpt.site](https://cartographic-archive.kygeodude.chatgpt.site)
 
 ## About
 
@@ -117,10 +122,10 @@ npm run build:pages
 
 ## GitHub Pages
 
+The public build is available at
+[https://chrislyonsky.github.io/cartographic-archive-/](https://chrislyonsky.github.io/cartographic-archive-/).
 The workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml)
-builds and deploys the static site whenever `main` changes. Before the first
-deployment, open the repository's **Settings → Pages** screen and choose
-**GitHub Actions** as the publishing source.
+builds, validates, and deploys the static site whenever `main` changes.
 
 ## Map imagery and attribution
 
